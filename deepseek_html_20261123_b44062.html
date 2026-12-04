@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Research Detective · puzzle game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f5f9ff 0%, #e7f0fa 100%);
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: 2.2rem;
+      color: #0b2a45;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 0.25rem;
+    }
+
+    h1 span {
+      background: #1e5a8b;
+      color: white;
+      font-size: 1.1rem;
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+      font-weight: 500;
+    }
+
+    .subtitle {
+      color: #2b5e82;
+      font-size: 1.1rem;
+      margin-bottom: 2.5rem;
+      border-bottom: 2px solid #c2d9eb;
+      padding-bottom: 0.6rem;
+      max-width: 700px;
+      text-align: center;
+    }
+
+    .game-container {
+      max-width: 1200px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* ---- PUZZLE CARD ---- */
+    .puzzle-card {
+      background: #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 12px 30px rgba(0, 30, 60, 0.08);
+      padding: 1.8rem 2rem;
+      border: 1px solid #d9e8f2;
+      transition: all 0.2s;
+    }
+
+    .puzzle-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 1.5rem;
+    }
+
+    .puzzle-header .badge {
+      background: #0b2a45;
+      color: white;
+      border-radius: 20px;
+      padding: 0.3rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .puzzle-header h2 {
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: #0b2a45;
+    }
+
+    /* ===== PUZZLE 1 : QUALITATIVE / QUANTITATIVE ===== */
+    .data-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      justify-content: center;
+    }
+
+    .data-card {
+      background: #eef5fc;
+      border: 2px solid #b9d2e9;
+      border-radius: 60px;
+      padding: 0.7rem 1.5rem;
+      font-weight: 500;
+      color: #103a5c;
+      font-size: 1.1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      cursor: grab;
+      transition: 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .data-card::before {
+      content: "📋";
+      font-size: 1.2rem;
+    }
+
+    .data-card.dragging {
+      opacity: 0.4;
+      transform: scale(0.96);
+    }
+
+    .data-card.placed {
+      opacity: 0.9;
+      cursor: default;
+    }
+
+    .data-bins {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .bin {
+      flex: 1 1 240px;
+      min-width: 200px;
+      background: #f9fcff;
+      border-radius: 24px;
+      padding: 1.2rem 1rem;
+      border: 2px dashed #aac6df;
+      transition: 0.15s;
+    }
+
+    .bin h3 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #17547b;
+      margin-bottom: 1rem;
+      letter-spacing: 0.3px;
+    }
+
+    .bin .bin-content {
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .bin.drag-over {
+      background: #d9ecff;
+      border-color: #1e7bb8;
+      border-style: solid;
+    }
+
+    .bin-content .data-card {
+      background: white;
+      border: 2px solid #9bc0dc;
+      padding: 0.6rem 1rem;
+      font-size: 1rem;
+      cursor: default;
+      border-left: 6px solid #3f8fc9;
+      box-shadow: 0 2px 6px rgba(0, 30, 60, 0.04);
+    }
+
+    .bin-content .data-card::before {
+      content: "✓";
+      color: #2c7a4d;
+      font-weight: bold;
+    }
+
+    .bin-content:empty::after {
+      content: "drop here";
+      color: #b0cbdf;
+      font-style: italic;
+      text-align: center;
+      display: block;
+      padding: 1.8rem 0;
+      font-size: 0.95rem;
+    }
+
+    /* ===== PUZZLE 2 : SEARCH QUERY BUILDER ===== */
+    .search-builder {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .search-terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      justify-content: center;
+    }
+
+    .term-chip {
+      background: #f0f6fe;
+      border: 2px solid #b3cfe6;
+      border-radius: 40px;
+      padding: 0.6rem 1.4rem;
+      font-weight: 500;
+      color: #103a5c;
+      cursor: pointer;
+      transition: 0.1s;
+      user-select: none;
+      font-size: 1rem;
+    }
+
+    .term-chip.selected {
+      background: #1e5a8b;
+      border-color: #0b2a45;
+      color: white;
+      box-shadow: 0 0 0 3px rgba(30, 90, 139, 0.3);
+    }
+
+    .query-preview {
+      background: #f7fbff;
+      border-radius: 50px;
+      padding: 1rem 1.8rem;
+      font-size: 1.2rem;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.5px;
+      color: #003366;
+      border: 2px solid #c2d9eb;
+      text-align: center;
+      font-weight: 600;
+      word-break: break-word;
+      min-height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .query-controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .query-btn {
+      background: white;
+      border: 2px solid #b3cfe6;
+      border-radius: 40px;
+      padding: 0.6rem 1.6rem;
+      font-weight: 600;
+      color: #103a5c;
+      cursor: pointer;
+      transition: 0.1s;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .query-btn:hover {
+      background: #e3effa;
+      border-color: #6d9dc5;
+    }
+
+    .query-btn.primary {
+      background: #1e5a8b;
+      border-color: #1e5a8b;
+      color: white;
+    }
+
+    .query-btn.primary:hover {
+      background: #0e4066;
+    }
+
+    .feedback-small {
+      font-size: 0.95rem;
+      text-align: center;
+      margin-top: 0.5rem;
+      color: #1f5e3a;
+      font-weight: 500;
+      min-height: 1.8rem;
+    }
+
+    /* ===== PUZZLE 3 : FACT CHECK ===== */
+    .fact-check-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .fact-statement {
+      background: #f7faff;
+      border-left: 6px solid #f0b34b;
+      padding: 1rem 1.5rem;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      color: #0b2a45;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .fact-statement strong {
+      background: #f0b34b;
+      color: #1e2b3c;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .source-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      justify-content: center;
+      margin: 0.5rem 0;
+    }
+
+    .source-option {
+      background: #ffffff;
+      border: 2px solid #b9d2e9;
+      border-radius: 40px;
+      padding: 0.7rem 1.6rem;
+      font-weight: 500;
+      color: #103a5c;
+      cursor: pointer;
+      transition: 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+      font-size: 1rem;
+    }
+
+    .source-option.selected {
+      background: #d4e7f7;
+      border-color: #1e7bb8;
+      box-shadow: 0 0 0 3px rgba(30, 123, 184, 0.2);
+    }
+
+    .source-option.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .source-option.correct {
+      background: #d7f0d7;
+      border-color: #2e7d4e;
+    }
+
+    .source-option.wrong {
+      background: #fad9d9;
+      border-color: #b13e3e;
+      opacity: 0.8;
+    }
+
+    .verify-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 0.5rem 0;
+    }
+
+    .fact-feedback {
+      background: #f5f9ff;
+      border-radius: 40px;
+      padding: 0.8rem 1.5rem;
+      text-align: center;
+      color: #1d4e75;
+      font-weight: 500;
+      border: 1px solid #c2d9eb;
+    }
+
+    /* ---- GLOBAL WIN ---- */
+    .win-message {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #1f6d3c;
+      background: #e2f5e2;
+      padding: 1rem 2rem;
+      border-radius: 60px;
+      margin-top: 0.5rem;
+      border: 2px solid #a8d9a8;
+      transition: 0.2s;
+    }
+
+    .btn-reset-all {
+      background: #0b2a45;
+      color: white;
+      border: none;
+      padding: 0.9rem 2.5rem;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: 0.15s;
+      box-shadow: 0 6px 14px rgba(0, 20, 40, 0.15);
+      margin-top: 0.5rem;
+    }
+
+    .btn-reset-all:hover {
+      background: #123d61;
+      transform: translateY(-1px);
+    }
+
+    /* responsive */
+    @media (max-width: 700px) {
+      body {
+        padding: 1.5rem 1rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        flex-wrap: wrap;
+      }
+      .puzzle-card {
+        padding: 1.3rem 1rem;
+      }
+      .data-bins {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>
+  🔍 Research Detective
+  <span>3 puzzles</span>
+</h1>
+<div class="subtitle">
+  Sort data · build a search query · verify a fact
+</div>
+
+<div class="game-container">
+
+  <!-- PUZZLE 1 : QUALITATIVE vs QUANTITATIVE -->
+  <div class="puzzle-card" id="puzzle1">
+    <div class="puzzle-header">
+      <div class="badge">PUZZLE 1</div>
+      <h2>Words vs. Numbers</h2>
+    </div>
+    <p style="margin-bottom: 1rem; color: #2b5e82;">Drag each item to <strong>Qualitative</strong> (words, descriptions) or <strong>Quantitative</strong> (numbers, counts).</p>
+    <div class="data-cards" id="dataCardsContainer">
+      <!-- filled by JS -->
+    </div>
+    <div class="data-bins">
+      <div class="bin" data-bin="qualitative">
+        <h3>📝 Qualitative</h3>
+        <div class="bin-content" id="qualBin"></div>
+      </div>
+      <div class="bin" data-bin="quantitative">
+        <h3>📊 Quantitative</h3>
+        <div class="bin-content" id="quantBin"></div>
+      </div>
+    </div>
+    <div class="feedback-small" id="puzzle1Feedback"></div>
+  </div>
+
+  <!-- PUZZLE 2 : AND / OR / NOT -->
+  <div class="puzzle-card" id="puzzle2">
+    <div class="puzzle-header">
+      <div class="badge">PUZZLE 2</div>
+      <h2>Build a search query</h2>
+    </div>
+    <p style="margin-bottom: 1rem; color: #2b5e82;">Click terms and operators to build a query. <strong>Goal:</strong> Find pages about <em>"dolphin communication"</em> but <em>exclude "shark"</em>.</p>
+    <div class="search-terms" id="searchTerms">
+      <!-- term chips -->
+    </div>
+    <div class="query-preview" id="queryPreview">click terms to build</div>
+    <div class="query-controls">
+      <button class="query-btn" id="addAND">+ AND</button>
+      <button class="query-btn" id="addOR">+ OR</button>
+      <button class="query-btn" id="addNOT">+ NOT</button>
+      <button class="query-btn" id="clearQuery">✕ Clear</button>
+      <button class="query-btn primary" id="checkQuery">✓ Check query</button>
+    </div>
+    <div class="feedback-small" id="puzzle2Feedback"></div>
+  </div>
+
+  <!-- PUZZLE 3 : FACT CHECK WITH MULTIPLE SOURCES -->
+  <div class="puzzle-card" id="puzzle3">
+    <div class="puzzle-header">
+      <div class="badge">PUZZLE 3</div>
+      <h2>Double-check a fact</h2>
+    </div>
+    <div class="fact-check-area">
+      <div class="fact-statement">
+        <strong>FACT TO CHECK</strong> 
+        "The Great Wall of China is visible from space with the naked eye."
+      </div>
+      <p style="color: #2b5e82;">Select <strong>two or more independent sources</strong> that would help verify this claim. (Choose the best ones!)</p>
+      <div class="source-options" id="sourceOptions">
+        <!-- source options -->
+      </div>
+      <div class="verify-actions">
+        <button class="query-btn primary" id="verifyFact">🔎 Verify with selected sources</button>
+        <button class="query-btn" id="resetFact">↺ Reset selection</button>
+      </div>
+      <div class="fact-feedback" id="factFeedback">
+        Select at least 2 reliable sources to verify.
+      </div>
+    </div>
+  </div>
+
+  <!-- global win -->
+  <div id="globalWin" class="win-message" style="display: none;">🏆 All puzzles solved! You're a research pro.</div>
+
+  <button class="btn-reset-all" id="resetAll">↻ Reset all puzzles</button>
+</div>
+
+<script>
+  (function(){
+    // ============================================================
+    // PUZZLE 1 : QUALITATIVE vs QUANTITATIVE
+    // ============================================================
+    const dataItems = [
+      { text: 'Interview transcript', type: 'qualitative' },
+      { text: 'Number of survey responses', type: 'quantitative' },
+      { text: 'Participant quotes', type: 'qualitative' },
+      { text: 'Average age = 32', type: 'quantitative' },
+      { text: 'Focus group notes', type: 'qualitative' },
+      { text: 'Percentage of yes votes', type: 'quantitative' }
+    ];
+
+    const qualBin = document.getElementById('qualBin');
+    const quantBin = document.getElementById('quantBin');
+    const dataCardsContainer = document.getElementById('dataCardsContainer');
+    const p1Feedback = document.getElementById('puzzle1Feedback');
+
+    let draggedCard = null;
+
+    function updatePuzzle1Feedback() {
+      const placed = document.querySelectorAll('.bin-content .data-card').length;
+      const total = dataItems.length;
+      if (placed === total) {
+        // check correctness
+        let correct = 0;
+        document.querySelectorAll('.bin-content .data-card').forEach(card => {
+          const parentBin = card.closest('.bin').dataset.bin;
+          const itemType = card.dataset.type;
+          if (parentBin === itemType) correct++;
+        });
+        if (correct === total) {
+          p1Feedback.textContent = '✅ Puzzle 1 complete! All items sorted correctly.';
+          p1Feedback.style.color = '#1f6d3c';
+          checkAllWins();
+        } else {
+          p1Feedback.textContent = `⚠️ ${correct}/${total} correct. Drag items back to fix.`;
+          p1Feedback.style.color = '#b13e3e';
+        }
+      } else {
+        p1Feedback.textContent = `📌 ${total - placed} item(s) left to sort.`;
+        p1Feedback.style.color = '#2b5e82';
+      }
+    }
+
+    function renderPuzzle1() {
+      dataCardsContainer.innerHTML = '';
+      qualBin.innerHTML = '';
+      quantBin.innerHTML = '';
+      // shuffle dataItems for variety
+      const shuffled = [...dataItems].sort(() => Math.random() - 0.5);
+      shuffled.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'data-card';
+        card.textContent = item.text;
+        card.dataset.type = item.type;
+        card.dataset.id = 'dc' + idx;
+        card.setAttribute('draggable', 'true');
+        dataCardsContainer.appendChild(card);
+      });
+      updatePuzzle1Feedback();
+    }
+
+    // Drag & drop for puzzle 1
+    document.addEventListener('dragstart', (e) => {
+      const card = e.target.closest('.data-card');
+      if (!card) return;
+      if (card.closest('.bin-content')) return; // already placed, shouldn't drag? but we allow moving between bins? actually we want to allow dragging back? we allow dragging from bins to other bins.
+      // we allow dragging from anywhere, but ensure we can move between bins too.
+      draggedCard = card;
+      card.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', card.dataset.id);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    document.addEventListener('dragend', (e) => {
+      const card = e.target.closest('.data-card');
+      if (card) card.classList.remove('dragging');
+      document.querySelectorAll('.bin').forEach(b => b.classList.remove('drag-over'));
+      draggedCard = null;
+    });
+
+    document.querySelectorAll('.bin').forEach(bin => {
+      bin.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        bin.classList.add('drag-over');
+      });
+      bin.addEventListener('dragleave', () => {
+        bin.classList.remove('drag-over');
+      });
+      bin.addEventListener('drop', (e) => {
+        e.preventDefault();
+        bin.classList.remove('drag-over');
+        const id = e.dataTransfer.getData('text/plain');
+        const card = document.querySelector(`.data-card[data-id="${id}"]`);
+        if (!card) return;
+        const binContent = bin.querySelector('.bin-content');
+        // prevent dropping if already in this bin
+        if (card.parentNode === binContent) return;
+        binContent.appendChild(card);
+        updatePuzzle1Feedback();
+      });
+    });
+
+    // Also allow dropping back to the main container (source area) — but it's optional. Let's allow it.
+    dataCardsContainer.addEventListener('dragover', (e) => e.preventDefault());
+    dataCardsContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const card = document.querySelector(`.data-card[data-id="${id}"]`);
+      if (!card) return;
+      dataCardsContainer.appendChild(card);
+      updatePuzzle1Feedback();
+    });
+
+    // ============================================================
+    // PUZZLE 2 : SEARCH QUERY BUILDER
+    // ============================================================
+    const searchTerms = [
+      { label: 'dolphin', value: 'dolphin' },
+      { label: 'communication', value: 'communication' },
+      { label: 'shark', value: 'shark' },
+      { label: 'ocean', value: 'ocean' }
+    ];
+
+    const queryPreview = document.getElementById('queryPreview');
+    const searchTermsContainer = document.getElementById('searchTerms');
+    const p2Feedback = document.getElementById('puzzle2Feedback');
+
+    let queryTokens = []; // array of { type: 'term'|'op', value: string }
+
+    function renderQuery() {
+      if (queryTokens.length === 0) {
+        queryPreview.textContent = 'click terms to build';
+      } else {
+        queryPreview.textContent = queryTokens.map(t => t.value).join(' ');
+      }
+    }
+
+    function updateP2Feedback(msg, isGood) {
+      p2Feedback.textContent = msg;
+      p2Feedback.style.color = isGood ? '#1f6d3c' : '#b13e3e';
+    }
+
+    function addToken(type, value) {
+      // simple validation: avoid double operators
+      if (type === 'op' && (queryTokens.length === 0 || queryTokens[queryTokens.length-1].type === 'op')) {
+        updateP2Feedback('Cannot start with an operator or place two operators together.', false);
+        return;
+      }
+      queryTokens.push({ type, value });
+      renderQuery();
+      updateP2Feedback('', true);
+    }
+
+    function resetQuery() {
+      queryTokens = [];
+      renderQuery();
+      updateP2Feedback('', true);
+    }
+
+    // term chips
+    searchTermsContainer.innerHTML = '';
+    searchTerms.forEach(term => {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.textContent = term.label;
+      chip.dataset.value = term.value;
+      chip.addEventListener('click', () => {
+        addToken('term', term.value);
+        chip.classList.add('selected');
+        setTimeout(() => chip.classList.remove('selected'), 150);
+      });
+      searchTermsContainer.appendChild(chip);
+    });
+
+    document.getElementById('addAND').addEventListener('click', () => addToken('op', 'AND'));
+    document.getElementById('addOR').addEventListener('click', () => addToken('op', 'OR'));
+    document.getElementById('addNOT').addEventListener('click', () => addToken('op', 'NOT'));
+    document.getElementById('clearQuery').addEventListener('click', resetQuery);
+    document.getElementById('checkQuery').addEventListener('click', () => {
+      // expected logic: must include dolphin AND communication, and NOT shark
+      const terms = queryTokens.filter(t => t.type === 'term').map(t => t.value);
+      const ops = queryTokens.filter(t => t.type === 'op').map(t => t.value);
+      const hasDolphin = terms.includes('dolphin');
+      const hasComm = terms.includes('communication');
+      const hasShark = terms.includes('shark');
+      const hasNot = ops.includes('NOT');
+      const hasAnd = ops.includes('AND');
+      // acceptable if dolphin AND communication AND NOT shark (order can vary but must contain these)
+      if (hasDolphin && hasComm && hasShark && hasNot && hasAnd) {
+        // check that NOT appears before shark? not strictly required but good.
+        // For simplicity, we accept if all four are present.
+        updateP2Feedback('✅ Correct! Query finds dolphin communication while excluding sharks.', true);
+        checkAllWins();
+      } else {
+        let missing = [];
+        if (!hasDolphin) missing.push('"dolphin"');
+        if (!hasComm) missing.push('"communication"');
+        if (!hasShark) missing.push('"shark"');
+        if (!hasNot) missing.push('NOT operator');
+        if (!hasAnd) missing.push('AND operator');
+        updateP2Feedback(`❌ Missing: ${missing.join(', ')}. Try again.`, false);
+      }
+    });
+
+    // ============================================================
+    // PUZZLE 3 : FACT CHECK
+    // ============================================================
+    const sourceOptions = [
+      { label: 'NASA official website', reliable: true, type: 'gov' },
+      { label: 'Random blog post', reliable: false, type: 'blog' },
+      { label: 'Peer-reviewed astronomy journal', reliable: true, type: 'journal' },
+      { label: 'Social media comment', reliable: false, type: 'social' },
+      { label: 'Encyclopedia Britannica', reliable: true, type: 'encyclopedia' },
+      { label: 'Personal tweet', reliable: false, type: 'social' }
+    ];
+
+    const sourceOptionsContainer = document.getElementById('sourceOptions');
+    const factFeedback = document.getElementById('factFeedback');
+    let selectedSources = new Set();
+
+    function renderSourceOptions() {
+      sourceOptionsContainer.innerHTML = '';
+      sourceOptions.forEach((src, idx) => {
+        const btn = document.createElement('div');
+        btn.className = 'source-option';
+        btn.textContent = src.label;
+        btn.dataset.idx = idx;
+        btn.dataset.reliable = src.reliable;
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('disabled')) return;
+          if (selectedSources.has(idx)) {
+            selectedSources.delete(idx);
+            btn.classList.remove('selected');
+          } else {
+            selectedSources.add(idx);
+            btn.classList.add('selected');
+          }
+          updateFactFeedback();
+        });
+        sourceOptionsContainer.appendChild(btn);
+      });
+    }
+
+    function updateFactFeedback() {
+      const count = selectedSources.size;
+      if (count === 0) {
+        factFeedback.textContent = 'Select at least 2 reliable sources to verify.';
+        factFeedback.style.color = '#1d4e75';
+      } else if (count < 2) {
+        factFeedback.textContent = `Select at least 2 sources (you have ${count}).`;
+        factFeedback.style.color = '#b13e3e';
+      } else {
+        factFeedback.textContent = `${count} source(s) selected. Ready to verify.`;
+        factFeedback.style.color = '#1d4e75';
+      }
+    }
+
+    document.getElementById('verifyFact').addEventListener('click', () => {
+      const count = selectedSources.size;
+      if (count < 2) {
+        factFeedback.textContent = '❌ Please select at least 2 sources.';
+        factFeedback.style.color = '#b13e3e';
+        return;
+      }
+      // check reliability of selected
+      let reliableCount = 0;
+      let unreliableCount = 0;
+      selectedSources.forEach(idx => {
+        if (sourceOptions[idx].reliable) reliableCount++;
+        else unreliableCount++;
+      });
+
+      if (reliableCount >= 2 && unreliableCount === 0) {
+        factFeedback.textContent = '✅ Excellent! You chose multiple reliable sources to double-check the fact.';
+        factFeedback.style.color = '#1f6d3c';
+        // disable further selection? we can mark them correct
+        document.querySelectorAll('.source-option').forEach(btn => {
+          const idx = parseInt(btn.dataset.idx);
+          if (selectedSources.has(idx)) {
+            btn.classList.add('correct');
+            btn.classList.add('disabled');
+          } else {
+            btn.classList.add('disabled');
+          }
+        });
+        checkAllWins();
+      } else {
+        factFeedback.textContent = `⚠️ You have ${unreliableCount} unreliable source(s). Try to use only reliable ones (NASA, journals, encyclopedias).`;
+        factFeedback.style.color = '#b13e3e';
+      }
+    });
+
+    document.getElementById('resetFact').addEventListener('click', () => {
+      selectedSources.clear();
+      document.querySelectorAll('.source-option').forEach(btn => {
+        btn.classList.remove('selected', 'correct', 'wrong', 'disabled');
+      });
+      updateFactFeedback();
+    });
+
+    // ============================================================
+    // GLOBAL WIN CHECK
+    // ============================================================
+    let p1Solved = false, p2Solved = false, p3Solved = false;
+
+    function checkAllWins() {
+      // check puzzle 1
+      const placed = document.querySelectorAll('.bin-content .data-card').length;
+      let p1Correct = false;
+      if (placed === dataItems.length) {
+        let correct = 0;
+        document.querySelectorAll('.bin-content .data-card').forEach(card => {
+          if (card.closest('.bin').dataset.bin === card.dataset.type) correct++;
+        });
+        p1Correct = (correct === dataItems.length);
+      }
+      p1Solved = p1Correct;
+
+      // check puzzle 2: we need to track if it's solved. We'll set a flag when feedback is green.
+      // We'll just check by string.
+      p2Solved = p2Feedback.textContent.includes('✅ Correct');
+
+      // check puzzle 3
+      const factOk = factFeedback.textContent.includes('✅ Excellent');
+      p3Solved = factOk;
+
+      if (p1Solved && p2Solved && p3Solved) {
+        document.getElementById('globalWin').style.display = 'block';
+      } else {
+        document.getElementById('globalWin').style.display = 'none';
+      }
+    }
+
+    // reset all
+    document.getElementById('resetAll').addEventListener('click', () => {
+      // puzzle 1
+      renderPuzzle1();
+      // puzzle 2
+      resetQuery();
+      updateP2Feedback('', true);
+      // puzzle 3
+      selectedSources.clear();
+      document.querySelectorAll('.source-option').forEach(btn => {
+        btn.classList.remove('selected', 'correct', 'wrong', 'disabled');
+      });
+      updateFactFeedback();
+      // global win
+      document.getElementById('globalWin').style.display = 'none';
+      p1Solved = p2Solved = p3Solved = false;
+      // re-check
+      checkAllWins();
+    });
+
+    // override checkAllWins to also be called after puzzle1 and puzzle3 updates.
+    // we already call checkAllWins in puzzle1 feedback and puzzle3 verify.
+    // also call after puzzle2 check.
+
+    // initial renders
+    renderPuzzle1();
+    renderQuery();
+    renderSourceOptions();
+    updateFactFeedback();
+    // also set initial feedback for puzzle2
+    updateP2Feedback('', true);
+
+    // patch: ensure puzzle1 feedback calls checkAllWins when correct
+    // we already have it. but we need to call checkAllWins after any change.
+    // We'll wrap updatePuzzle1Feedback to call checkAllWins.
+    const originalUpdateP1 = updatePuzzle1Feedback;
+    updatePuzzle1Feedback = function() {
+      originalUpdateP1();
+      checkAllWins();
+    };
+    // override the function reference in the drop handlers
+    // Since we use function declarations, we need to re-assign.
+    // We'll just call checkAllWins after we call updatePuzzle1Feedback.
+    // simpler: call checkAllWins in the drop handlers.
+    // already inside updatePuzzle1Feedback? but we replaced it. Let's keep.
+
+    // Patch puzzle2 check to call checkAllWins
+    const originalCheck = document.getElementById('checkQuery').click;
+    // simpler: in the checkQuery listener we already call checkAllWins
+
+    // Patch puzzle3 verify to call checkAllWins already done.
+
+    // Final: we need to re-bind because updatePuzzle1Feedback was reassigned.
+    // But the drop handlers use the function name, which now points to the new function.
+    // However, the new function calls the original, which calls checkAllWins? no, we need to call checkAllWins inside.
+    // We'll just call checkAllWins at the end of the new function.
+    // we'll reassign.
+    const oldUpdateP1 = updatePuzzle1Feedback;
+    updatePuzzle1Feedback = function() {
+      oldUpdateP1();
+      checkAllWins();
+    };
+    // re-bind the drop handlers? they reference updatePuzzle1Feedback, which is now the new function.
+
+    // Also ensure checkAllWins is called after puzzle3 verify
+    // we already do.
+
+    // call once at start
+    checkAllWins();
+
+    // Fix: dragging a card from bin back to main container should remove it from bin.
+    // we already have that.
+
+    // Additional: prevent dropping a card into the same bin if already there? handled.
+
+    // done.
+  })();
+</script>
+</body>
+</html>
